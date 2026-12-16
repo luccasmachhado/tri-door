@@ -1,132 +1,137 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# tri-door
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Projeto pessoal de IoT que detecta se uma porta está aberta ou fechada. Um ESP32 mede a distância com um sensor ultrassônico e envia as leituras via MQTT para uma aplicação NestJS, que as salva no PostgreSQL.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+> Projeto em etapa inicial. Por enquanto, tudo roda localmente.
 
-## Description
+## Como funciona
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ npm install
+```
+ESP32 + sensor ──MQTT──> Mosquitto ──> NestJS ──> PostgreSQL
+                                          ^
+                                          └── API REST (cadastro de portas)
 ```
 
-## Compile and run the project
+- Distância acima de **20 cm** significa porta aberta
+- O buzzer toca uma vez ao abrir e duas ao fechar
+- O ESP32 publica no tópico `home/command` a cada segundo ou quando o estado muda
+- A mensagem tem o formato `distancia,deviceID` (exemplo: `35.20,1`)
+- Só são salvas leituras de portas cadastradas e ativas
+
+## Tecnologias
+
+ESP32 (C++/Arduino), Mosquitto, NestJS, TypeScript, TypeORM e PostgreSQL.
+
+## Hardware
+
+| Componente | Pino do ESP32 |
+| --- | --- |
+| Sensor ultrassônico (TRIG) | GPIO 5 |
+| Sensor ultrassônico (ECHO) | GPIO 18 |
+| Buzzer | GPIO 19 |
+
+> Se o sensor for um HC-SR04 alimentado em 5 V, use um divisor de tensão no ECHO. O ESP32 trabalha com 3,3 V.
+
+## Como rodar
+
+### Pré-requisitos
+
+- Node.js (versão LTS recente)
+- PostgreSQL
+- Mosquitto
+- Arduino IDE, com suporte a ESP32 e a biblioteca PubSubClient
+
+### 1. Mosquitto
+
+Crie o usuário (o comando pede a senha):
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+mosquitto_passwd -c passwordfile seu_usuario
 ```
 
-## Run tests
+No `mosquitto.conf`, ajuste o caminho do arquivo de senhas:
+
+```
+listener 1883
+allow_anonymous false
+password_file C:\caminho\para\passwordfile
+```
+
+Reinicie o Mosquitto. No Windows, libere a porta 1883 no firewall para a rede local.
+
+### 2. Banco de dados
+
+Crie um banco no PostgreSQL:
+
+```sql
+CREATE DATABASE tridoor;
+```
+
+### 3. Aplicação
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+git clone https://github.com/luccasmachhado/tri-door.git
+cd tri-door
+npm install
 ```
 
-## Deployment
+Crie um arquivo `.env` na raiz:
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+```env
+PORT=3000
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+BROKER_URL=mqtt://localhost:1883
+MQTT_USER=seu_usuario
+MQTT_PASSWORD=sua_senha
+
+DB_HOST=localhost
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=sua_senha
+DB_NAME=tridoor
+```
+
+Inicie:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run start:dev
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+As tabelas são criadas automaticamente (`synchronize: true`, indicado apenas para desenvolvimento).
 
-## Observability
+### 4. Cadastre uma porta
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+```http
+POST http://localhost:3000/door
+Content-Type: application/json
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
+{
+  "deviceID": 1,
+  "name": "Porta da Frente",
+  "isActive": true
+}
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+O `deviceID` deve ser igual ao `DEVICE_ID` definido no código do ESP32.
 
-Or do it by hand:
+### 5. ESP32
 
-```bash
-$ npm install @nestjs/observe
-```
+No código do ESP32, preencha o Wi-Fi e os dados do MQTT. Em `mqtt_server`, use o IP do computador na rede local (não use `localhost`). Em `mqtt_port`, use o número `1883`, sem aspas. Depois, grave na placa.
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+## API
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| GET | `/door` | Lista as portas |
+| GET | `/door/:id` | Busca uma porta |
+| POST | `/door` | Cadastra uma porta |
+| PATCH | `/door/:id` | Atualiza, ativa ou desativa |
+| DELETE | `/door/:id` | Remove uma porta |
 
-## Resources
+Há exemplos prontos em [`client.rest`](client.rest).
 
-Check out a few resources that may come in handy when working with NestJS:
+## Próximos passos
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- [ ] Salvar apenas as mudanças de estado
+- [ ] Consultar o histórico de leituras pela API
+- [ ] Validar os dados recebidos pela API
