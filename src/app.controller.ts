@@ -1,17 +1,20 @@
 
-import { Controller, Logger, UsePipes } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { Controller, Inject, Logger} from '@nestjs/common';
+import { EventPattern, MessagePattern, Payload, ClientProxy } from '@nestjs/microservices';
 import { AppService } from './app.service.js';
 import { createReadingSchema } from './door/dto/create-reading.dto.js';
 import type { CreateReadingDto } from './door/dto/create-reading.dto.js';
 import { DoorService } from './door/door.service.js';
-import { ZodValidationPipe } from './common/pipes/zod-validation.pipe.js';
+import { deviceStatusSchema } from './door/dto/device-status.dto.js';
+
 
 @Controller()
 export class AppController {
   constructor(
     private readonly appService: AppService,
     private readonly doorService: DoorService,
+    @Inject('MQTT_SERVICE')
+    private readonly mqttClient: ClientProxy,
   ) {}
 
   private readonly logger = new Logger(AppController.name);
@@ -59,7 +62,7 @@ export class AppController {
       return;
     }
 
-    const door = await this.doorService.fundByDevice(deviceID);
+    const door = await this.doorService.findByDevice(deviceID);
 
     if (!door) {
       this.logger.warn(
@@ -68,9 +71,47 @@ export class AppController {
       return;
     }
 
-    // Salva a leitura
     await this.appService.create(validation.data, door);
+
+    this.mqttClient.emit('home/command/reply', {
+      deviceID,
+      success: true,
+      message: 'Leitura registrada no banco com sucesso!',
+    });
 
     this.logger.log('Leitura salva com sucesso!');
   }
+
+  @EventPattern('home/device/+/status')
+  async handleDeviceStatus(@Payload() data: unknown) {
+
+    const validation = deviceStatusSchema.safeParse(data);
+
+    if (!validation.success) {
+      this.logger.warn(
+        `Payload de status inválido: ${JSON.stringify(validation.error.issues)}`,
+      );
+      return;
+    }
+
+    const { deviceID, status } = validation.data;
+
+    try {
+      const door = await this.doorService.updateDeviceStatus(
+        deviceID,
+        status,
+      );
+
+      this.logger.log(
+        `Porta: ${door.name} | DeviceID: ${deviceID} | Status: ${status}`,
+      );
+
+    } catch (error) {
+      this.logger.error(
+        `Erro ao atualizar status do DeviceID ${deviceID}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
+  }
+
 }

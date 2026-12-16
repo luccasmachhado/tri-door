@@ -2,7 +2,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Door } from './entities/door.entity.js';
+import { Door, DeviceStatus  } from './entities/door.entity.js';
 import { CreateDoorDto } from './dto/create-door.dto.js';
 import { UpdateDoorDto } from './dto/update-door.dto.js';
 
@@ -24,7 +24,7 @@ export class DoorService {
     return await this.doorRepository.findOneBy({ id });
   }
 
-  async fundByDevice(deviceID: number): Promise<Door | null>{
+  async findByDevice(deviceID: number): Promise<Door | null>{
 
     const door = await this.doorRepository.findOne({
         where: {
@@ -34,6 +34,24 @@ export class DoorService {
     })
 
     return door
+  }
+
+  async updateDeviceStatus(
+    deviceID: number,
+    status: DeviceStatus,
+  ) {
+    const door = await this.findByDevice(deviceID)
+
+    if (!door) {
+      throw new NotFoundException(
+        `Nenhuma porta Ativa encontrada para o DeviceID ${deviceID}`,
+      );
+    }
+
+    door.status = status;
+    door.lastSeen = new Date();
+
+    return this.doorRepository.save(door);
   }
 
   async create(createDoorDto : CreateDoorDto ){

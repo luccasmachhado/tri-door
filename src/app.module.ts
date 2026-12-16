@@ -9,6 +9,7 @@ import { DataSource } from 'typeorm';
 import { Reading } from './door/entities/reading.entity.js';
 import { Door } from './door/entities/door.entity.js';
 import { DoorService } from './door/door.service.js';
+import { ClientsModule, Transport } from '@nestjs/microservices';
 
 @Module({
   imports: [
@@ -31,6 +32,24 @@ import { DoorService } from './door/door.service.js';
         synchronize: true,
       }),
     }),
+
+    ClientsModule.registerAsync([
+      {
+        name: 'MQTT_SERVICE',
+        imports: [ConfigModule],
+        inject: [ConfigService],
+
+        useFactory: (configService: ConfigService) => ({
+          transport: Transport.MQTT,
+
+          options: {
+            url: configService.get<string>('BROKER_URL'),
+            username: configService.get<string>('MQTT_USER'),
+            password: configService.get<string>('MQTT_PASSWORD'),
+          },
+        }),
+      },
+    ]),
     TypeOrmModule.forFeature([Reading, Door]),
     DoorModule,
   ],
