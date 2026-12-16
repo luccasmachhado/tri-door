@@ -40,24 +40,23 @@ export class DoorService {
 
     const newDoor = createDoorDto
 
-    const door = await this.doorRepository.create(newDoor)
+    const door = this.doorRepository.create(newDoor)
 
     return this.doorRepository.save(door)
   }
 
-  async update(id: number, updateDoorDto: UpdateDoorDto){
+  async update(id: number, updateDoorDto: UpdateDoorDto) {
 
     const updatedDoor = await this.doorRepository.preload({
-        id,
-        ...updateDoorDto
-    })
+      id,
+      ...updateDoorDto
+    });
 
     if (!updatedDoor) {
-    throw new NotFoundException(`door with ID ${id} was not found.`);
-  }
+      throw new NotFoundException(`Door with ID ${id} was not found.`);
+    }
 
-    return this.doorRepository.save(updatedDoor)
-
+    return this.doorRepository.save(updatedDoor);
   }
 
   async remove(id: number): Promise<void> {

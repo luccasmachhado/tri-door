@@ -1,7 +1,26 @@
-import { Controller, Get, Post, Body, Param, ParseIntPipe, Req, Patch, Query, Delete} from '@nestjs/common';
-import { CreateDoorDto } from './dto/create-door.dto.js';
-import { UpdateDoorDto } from './dto/update-door.dto.js';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  ParseIntPipe,
+  Delete,
+  UsePipes,
+  Patch,
+} from '@nestjs/common';
+
+import { createDoorSchema } from './dto/create-door.dto.js';
+
+import type { CreateDoorDto } from './dto/create-door.dto.js';
+
+import { updateDoorSchema} from './dto/update-door.dto.js';
+
+import type { UpdateDoorDto } from './dto/update-door.dto.js';
+
 import { DoorService } from './door.service.js';
+
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
 
 
 @Controller('door')
@@ -10,7 +29,7 @@ export class DoorController {
     constructor(private readonly doorService: DoorService){}
 
     @Get()
-    findAll(@Query() paggination: any){
+    findAll(){
         return this.doorService.findAll();
     }
 
@@ -20,15 +39,22 @@ export class DoorController {
     }
 
     @Post()
-    create(@Body() createDoorDto: CreateDoorDto){
+    @UsePipes(new ZodValidationPipe(createDoorSchema))
+    async create
+    (
+        @Body() createDoorDto: CreateDoorDto
+    )
+    {
         return this.doorService.create(createDoorDto)
     }
 
     @Patch(':id')
-    update(
+    async update
+    (
         @Param('id', ParseIntPipe) id: number, 
-        @Body() updateDoorDto : UpdateDoorDto 
-    ) {
+        @Body(new ZodValidationPipe(updateDoorSchema)) updateDoorDto: UpdateDoorDto
+    )
+    {
         return this.doorService.update(id, updateDoorDto)
     }
 

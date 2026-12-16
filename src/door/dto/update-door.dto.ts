@@ -1,12 +1,9 @@
-import { IsString, IsNumber } from "class-validator";
+import { z } from 'zod';
 
-export class UpdateDoorDto {
-    
-    @IsString()
-    name: string
-    
-    @IsNumber()
-    diviceID: number
-        
-    isActive: boolean;
-}
+import { createDoorSchema } from './create-door.dto.js';
+
+export const updateDoorSchema = createDoorSchema.partial();
+
+export type UpdateDoorDto = z.infer<typeof updateDoorSchema>;
+
+

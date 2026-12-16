@@ -1,6 +1,6 @@
 
 @baseUrl = http://localhost:3000
-@doorId = 1
+@doorId = 5
 
 ### 1. Listar todas as portas
 GET {{baseUrl}}/door
@@ -17,8 +17,8 @@ POST {{baseUrl}}/door
 Content-Type: application/json
 
 {
-  "deviceID": 1,
-  "name": "Porta da Frente",
+  "deviceID": 2,
+  "name": "Garagem",
   "isActive": true
 }
 
@@ -39,7 +39,7 @@ PATCH {{baseUrl}}/door/{{doorId}}
 Content-Type: application/json
 
 {
-  "name": "Portão da Frente"
+  "name": "Portão Garagem"
 }
 
 

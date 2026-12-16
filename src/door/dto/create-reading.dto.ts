@@ -1,11 +1,8 @@
-import { IsDate, IsNumber} from 'class-validator';
+import { z } from 'zod';
 
-export class CreateReadingDto {
+export const createReadingSchema = z.object({
+  reading: z.number(),
+  deviceID: z.number(),
+});
 
-  @IsNumber()
-  reading: number
-
-  @IsNumber()
-  deviceID: number
-  
-}
+export type CreateReadingDto = z.infer<typeof createReadingSchema>;

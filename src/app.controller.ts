@@ -1,9 +1,11 @@
 
-import { Controller, Logger } from '@nestjs/common';
+import { Controller, Logger, UsePipes } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { AppService } from './app.service.js';
-import { CreateReadingDto } from './door/dto/create-reading.dto.js';
+import { createReadingSchema } from './door/dto/create-reading.dto.js';
+import type { CreateReadingDto } from './door/dto/create-reading.dto.js';
 import { DoorService } from './door/door.service.js';
+import { ZodValidationPipe } from './common/pipes/zod-validation.pipe.js';
 
 @Controller()
 export class AppController {
@@ -43,10 +45,19 @@ export class AppController {
       }`,
     );
 
-    const readingDto = new CreateReadingDto();
+    const readingDto: CreateReadingDto = {
+      reading: reading,
+      deviceID: deviceID
+    }
 
-    readingDto.reading = reading;
-    readingDto.deviceID = deviceID;
+    const validation = createReadingSchema.safeParse(readingDto);
+
+    if (!validation.success) {
+      this.logger.warn(
+        `Erro de validação: ${JSON.stringify(validation.error.issues)}`
+      );
+      return;
+    }
 
     const door = await this.doorService.fundByDevice(deviceID);
 
@@ -58,7 +69,7 @@ export class AppController {
     }
 
     // Salva a leitura
-    await this.appService.create(readingDto, door);
+    await this.appService.create(validation.data, door);
 
     this.logger.log('Leitura salva com sucesso!');
   }

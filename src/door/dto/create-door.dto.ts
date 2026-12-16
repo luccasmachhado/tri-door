@@ -1,13 +1,9 @@
-import { IsNumber, IsString} from 'class-validator';
+import { z } from 'zod';
 
-export class CreateDoorDto {
+export const createDoorSchema = z.object({
+  name: z.string(),
+  deviceID: z.number(),
+  isActive: z.boolean(),
+});
 
-  @IsString()
-  name: string
-
-  @IsNumber()
-  diviceID: number
-
-  isActive: boolean;
-  
-}
+export type CreateDoorDto = z.infer<typeof createDoorSchema>;
