@@ -10,7 +10,7 @@ import { Door } from './door.entity.js';
 
 @Entity()
 export class Reading {
-    
+
   @PrimaryGeneratedColumn()
   id: number;
 

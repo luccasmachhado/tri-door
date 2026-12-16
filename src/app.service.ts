@@ -1,25 +1,29 @@
+
 import { Injectable } from '@nestjs/common';
-import { CreateReadingDto } from './door/dto/create-reading.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Reading } from './door/entities/reading.entity.js';
 import { Repository } from 'typeorm';
+
+import { CreateReadingDto } from './door/dto/create-reading.dto.js';
+import { Reading } from './door/entities/reading.entity.js';
+import { Door } from './door/entities/door.entity.js';
 
 @Injectable()
 export class AppService {
-
   constructor(
     @InjectRepository(Reading)
     private readonly readingRepository: Repository<Reading>,
-  ){}
-  
-  async create(createReadingDto: CreateReadingDto){
+  ) {}
 
-    const newReading = {
-      ...createReadingDto,
-      readding_data: new Date(),
-    }
+  async create(createReadingDto: CreateReadingDto, door: Door) {
 
-    await this.readingRepository.create(newReading)
+    const newReading = this.readingRepository.create({
+
+      reading: createReadingDto.reading,
+      reading_date: new Date(),
+      door: door,
+      
+    });
+
+    return await this.readingRepository.save(newReading);
   }
-
 }

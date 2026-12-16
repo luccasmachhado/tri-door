@@ -8,6 +8,7 @@ import { DoorModule } from './door/door.module.js';
 import { DataSource } from 'typeorm';
 import { Reading } from './door/entities/reading.entity.js';
 import { Door } from './door/entities/door.entity.js';
+import { DoorService } from './door/door.service.js';
 
 @Module({
   imports: [
@@ -35,7 +36,7 @@ import { Door } from './door/entities/door.entity.js';
   ],
 
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, DoorService],
 })
 
 export class AppModule {

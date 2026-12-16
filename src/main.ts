@@ -1,32 +1,38 @@
+
 import { NestFactory } from '@nestjs/core';
-import { Transport, MicroserviceOptions } from '@nestjs/microservices';
+import {
+  Transport,
+  MicroserviceOptions,
+} from '@nestjs/microservices';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
-  const tempApp = await NestFactory.createMicroservice<MicroserviceOptions>(
-    AppModule,
-    {
-      transport: Transport.MQTT,
+
+  const app = await NestFactory.create(AppModule);
+
+  const configService = app.get(ConfigService);
+
+  app.connectMicroservice<MicroserviceOptions>({
+
+    transport: Transport.MQTT,
+
+    options: {
+
+      url: configService.getOrThrow<string>('BROKER_URL'),
+      username: configService.getOrThrow<string>('MQTT_USER'),
+      password: configService.getOrThrow<string>('MQTT_PASSWORD'),
+
     },
-  );
+    
+  });
 
-  const configService = tempApp.get(ConfigService);
+  await app.startAllMicroservices();
 
-  const app = await NestFactory.createMicroservice<MicroserviceOptions>(
-    AppModule,
-    {
-      transport: Transport.MQTT,
-      options: {
-        url: configService.get<string>('BROKER_URL'),
-        username: configService.get<string>('MQTT_USER'),
-        password: configService.get<string>('MQTT_PASSWORD'),
-      },
-    },
-  );
+  const port = configService.get('PORT')
 
-  await tempApp.close();
-  await app.listen();
+  await app.listen(port);
+
 }
 
-await bootstrap();
+bootstrap();

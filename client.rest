@@ -1,0 +1,63 @@
+
+@baseUrl = http://localhost:3000
+@doorId = 1
+
+### 1. Listar todas as portas
+GET {{baseUrl}}/door
+Accept: application/json
+
+
+### 2. Buscar porta por ID
+GET {{baseUrl}}/door/{{doorId}}
+Accept: application/json
+
+
+### 3. Cadastrar uma porta
+POST {{baseUrl}}/door
+Content-Type: application/json
+
+{
+  "deviceID": 1,
+  "name": "Porta da Frente",
+  "isActive": true
+}
+
+
+### 4. Cadastrar outra porta
+POST {{baseUrl}}/door
+Content-Type: application/json
+
+{
+  "deviceID": 2,
+  "name": "Portão lateral",
+  "isActive": true
+}
+
+
+### 5. Atualizar uma porta
+PATCH {{baseUrl}}/door/{{doorId}}
+Content-Type: application/json
+
+{
+  "name": "Portão da Frente"
+}
+
+
+### 6. Desativar uma porta
+PATCH {{baseUrl}}/door/{{doorId}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### 7. Ativar uma porta
+PATCH {{baseUrl}}/door/{{doorId}}
+Content-Type: application/json
+
+{
+  "isActive": true
+}
+
+### 8. Deleta uma porta
+DELETE {{baseUrl}}/door/{{doorId}}

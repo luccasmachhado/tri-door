@@ -6,6 +6,6 @@ export class CreateReadingDto {
   reading: number
 
   @IsNumber()
-  diviceID: number
+  deviceID: number
   
 }
